@@ -1,0 +1,94 @@
+// 1. Konfiguracja generatora klienta (Node.js)
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 2. Konfiguracja połączenia z bazą (wskazuje na plik .env)
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- PONIŻEJ NASZE ZATWIERDZONE MODELE BIZNESOWE ---
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum IngredientUnit {
+  G
+  KG
+  ML
+  L
+  PCS
+  SPOON
+  TEASPOON
+  PINCH
+}
+
+enum ImageSource {
+  USER_UPLOAD
+  AI_GENERATED
+  WEB_LINK
+}
+
+model Recipe {
+  id           String             @id @default(uuid())
+  title        String
+  description  String?            @db.Text
+  instructions String             @db.Text
+  mealType     MealType
+  prepTime     Int?               
+  cookTime     Int?               
+  servings     Int                @default(1)
+  sourceUrl    String?            
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  
+  ingredients  RecipeIngredient[]
+  images       RecipeImage[]
+  tags         RecipeTag[]
+
+  @@map("recipes")
+}
+
+model RecipeIngredient {
+  id           String         @id @default(uuid())
+  recipeId     String
+  name         String         
+  amount       Float          
+  unit         IngredientUnit
+  category     String?        
+
+  recipe       Recipe         @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@map("recipe_ingredients")
+}
+
+model RecipeImage {
+  id        String      @id @default(uuid())
+  recipeId  String
+  url       String      @db.Text
+  source    ImageSource @default(WEB_LINK)
+  createdAt DateTime    @default(now())
+
+  recipe    Recipe      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@map("recipe_images")
+}
+
+model RecipeTag {
+  id       String   @id @default(uuid())
+  recipeId String
+  name     String   
+
+  recipe   Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@map("recipe_tags")
+}
